@@ -1,0 +1,18 @@
+{
+  "health": {
+    "agentMode": "opencode",
+    "agentBinFound": true,
+    "model": "linext-5.3-luna",
+    "wire": "chat",
+    "apiKeyConfigured": true,
+    "baseUrlConfigured": true
+  },
+  "status": "idle",
+  "assistant": [
+    "已完成：\n\n- 创建了 `hello.txt`\n- 内容仅一行：`workbench-live-ok`（无其他内容）"
+  ],
+  "files": [
+    "hello.txt"
+  ],
+  "hello": "workbench-live-ok"
+}

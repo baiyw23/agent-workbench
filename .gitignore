@@ -1,0 +1,12 @@
+.env
+data/
+demo/run/
+demo/browser-data/
+demo/live/
+demo/live-scenario/
+demo/evidence/*.log
+__pycache__/
+.pytest_cache/
+.venv/
+.tools/
+*.pyc

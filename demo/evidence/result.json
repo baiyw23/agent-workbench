@@ -1,0 +1,43 @@
+{
+  "health": {
+    "ok": true,
+    "agentMode": "script",
+    "agentBin": "opencode",
+    "agentBinFound": false,
+    "model": "linext-5.3-luna",
+    "wire": "chat",
+    "baseUrlConfigured": true,
+    "apiKeyConfigured": true
+  },
+  "sessions": [
+    {
+      "id": "858e05a02388",
+      "title": "材料整理",
+      "status": "idle"
+    },
+    {
+      "id": "f9de74c3c12f",
+      "title": "请开发一个词频小工具，写成 wordcount.",
+      "status": "idle"
+    }
+  ],
+  "codingFiles": [
+    "sample.txt",
+    "wordcount.py",
+    "用法说明.md"
+  ],
+  "reportFiles": [
+    "会议记录.txt",
+    "纪要报告.md",
+    "需求摘录.md"
+  ],
+  "wordcountBefore": "banana\t2\nApple\t1\napple\t1\n",
+  "wordcountAfter": "apple\t2\nbanana\t2\n",
+  "assistantCoding": [
+    "已在工作区写好 wordcount.py 和 用法说明.md。可以用 python wordcount.py 文本.txt 运行。",
+    "已按意见改好 wordcount.py：忽略标点、合并大小写，次数相同时按字母序排列。"
+  ],
+  "assistantReport": [
+    "已阅读工作区里的材料，并写成 纪要报告.md。报告保留了原文摘录，方便你核对。"
+  ]
+}

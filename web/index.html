@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>云端 Agent 助手工作台</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect fill='%23e7f3ec' width='16' height='16' rx='4'/%3E%3Ccircle fill='%237dba9a' cx='8' cy='8' r='3'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --ink: #2c3330;
+      --muted: #8b948f;
+      --line: #e6ebe8;
+      --bg: #ffffff;
+      --soft: #f6f8f7;
+      --green: #7dba9a;
+      --green-deep: #5e9a7c;
+      --green-soft: #e7f3ec;
+      --danger: #b56b6b;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      font-family: "Segoe UI", "PingFang SC", "Noto Sans SC", sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+    }
+    button, textarea, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    header {
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      background: #fff;
+      border-bottom: 1px solid var(--line);
+    }
+    header h1 { margin: 0; font-size: 16px; font-weight: 650; }
+    .avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--green-soft);
+      color: var(--green-deep);
+      display: grid;
+      place-items: center;
+    }
+    .layout { display: grid; grid-template-columns: 260px 1fr 260px; height: calc(100% - 56px); }
+    aside, main, section { min-height: 0; }
+    .rail { border-right: 1px solid var(--line); display: flex; flex-direction: column; background: #fff; }
+    .files { border-left: 1px solid var(--line); background: #fff; display: flex; flex-direction: column; }
+    .pad { padding: 14px; }
+    .new {
+      width: 100%;
+      background: var(--green-soft);
+      color: var(--green-deep);
+      border: 0;
+      border-radius: 10px;
+      padding: 9px 12px;
+    }
+    .sessions, .messages, .file-list { overflow: auto; }
+    .sessions { padding: 8px; display: flex; flex-direction: column; gap: 4px; }
+    .session {
+      text-align: left;
+      border: 0;
+      background: transparent;
+      border-radius: 10px;
+      padding: 9px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .session b { font-weight: 550; }
+    .session.active { background: var(--green-soft); }
+    .session .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      flex: none;
+    }
+    main { display: flex; flex-direction: column; background: #fff; }
+    .top { padding: 14px 20px 0; }
+    .top h2 { margin: 0; font-size: 18px; font-weight: 650; min-height: 24px; }
+    .messages { flex: 1; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; }
+    .bubble { max-width: 740px; line-height: 1.65; }
+    .bubble.user {
+      align-self: flex-end;
+      background: var(--green-soft);
+      border-radius: 14px;
+      padding: 10px 14px;
+      white-space: pre-wrap;
+    }
+    .bubble.assistant { align-self: flex-start; }
+    .bubble.assistant p { margin: 0 0 8px; }
+    .bubble.assistant h3, .bubble.assistant h4, .bubble.assistant h5 { margin: 8px 0; font-size: 15px; }
+    .bubble.assistant ul { margin: 0 0 8px; padding-left: 18px; }
+    .bubble.assistant pre {
+      margin: 0 0 8px;
+      background: var(--soft);
+      border-radius: 12px;
+      padding: 12px;
+      overflow: auto;
+    }
+    .bubble.assistant code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 13px; }
+    .think {
+      align-self: flex-start;
+      max-width: 740px;
+      background: var(--soft);
+      color: #6f7b76;
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 13px;
+    }
+    .think span { display: block; color: var(--green-deep); font-size: 12px; margin-bottom: 4px; }
+    .think p { margin: 0 0 6px; }
+    .composer { padding: 8px 20px 16px; background: #fff; }
+    .entry {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 8px;
+      background: #fff;
+    }
+    textarea {
+      flex: 1;
+      min-height: 40px;
+      max-height: 160px;
+      resize: none;
+      border: 0;
+      outline: none;
+      padding: 8px 4px;
+      background: transparent;
+    }
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border: 0;
+      border-radius: 50%;
+      background: var(--soft);
+      color: var(--ink);
+      display: grid;
+      place-items: center;
+      flex: none;
+    }
+    .icon-btn.send { background: var(--green); color: white; }
+    .icon-btn.send.stop { background: #e7d8d8; color: var(--danger); }
+    .icon-btn:disabled { opacity: 0.45; }
+    .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .chip {
+      border: 0;
+      background: var(--soft);
+      color: #66716c;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+    }
+    .file-list { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 6px; }
+    .file-name {
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--soft);
+      font-size: 14px;
+    }
+    .results { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .results span { color: var(--green-deep); font-size: 12px; }
+    .results a {
+      color: var(--ink);
+      background: var(--soft);
+      text-decoration: none;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 13px;
+    }
+    .empty { color: var(--muted); padding: 8px; line-height: 1.6; }
+    .menu {
+      position: fixed;
+      z-index: 30;
+      min-width: 148px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      box-shadow: 0 8px 24px rgba(44, 51, 48, 0.08);
+      padding: 4px;
+    }
+    .menu button {
+      display: block;
+      width: 100%;
+      text-align: left;
+      border: 0;
+      background: transparent;
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .menu button:hover { background: var(--green-soft); }
+    .rename-input {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      outline: none;
+      font-weight: 550;
+    }
+    .avatar { border: 0; padding: 0; }
+    .gate {
+      min-height: calc(100% - 56px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .card {
+      width: min(400px, 100%);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 22px;
+    }
+    [hidden] { display: none !important; }
+    .card h2 { margin: 0 0 6px; font-size: 20px; text-align: center; }
+    .auth-submit { display: block; margin-left: auto; margin-right: auto; }
+    .card label { display: block; margin-top: 12px; font-size: 13px; color: var(--muted); }
+    .card input {
+      width: 100%;
+      margin-top: 4px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 10px;
+      background: #fff;
+    }
+    .tabs { display: flex; gap: 8px; margin-top: 14px; justify-content: center; }
+    .tabs button[aria-pressed="true"] { background: var(--green-soft); color: var(--green-deep); }
+    .auth-submit {
+      margin-top: 14px;
+      border: 0;
+      border-radius: 10px;
+      background: var(--green);
+      color: white;
+      padding: 8px 14px;
+    }
+    .hint { margin: 12px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; height: auto; }
+      .files { border-left: 0; border-top: 1px solid var(--line); }
+    }
+  </style>
+</head>
+<body>
+  <header id="topbar" hidden>
+    <h1>云端 Agent 助手工作台</h1>
+    <button class="avatar" id="account" type="button" hidden aria-label="账号" title="账号">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <circle cx="12" cy="8" r="3.2"></circle>
+        <path d="M5 19.2c1.4-3 3.8-4.4 7-4.4s5.6 1.4 7 4.4"></path>
+      </svg>
+    </button>
+  </header>
+  <div class="gate" id="gate">
+    <form class="card" id="auth-form">
+      <h2 id="auth-title">登录</h2>
+      <div class="tabs">
+        <button class="chip" type="button" id="tab-login" aria-pressed="true">登录</button>
+        <button class="chip" type="button" id="tab-register" aria-pressed="false">注册</button>
+      </div>
+      <label>用户名<input id="auth-username" autocomplete="username" required /></label>
+      <label>密码<input id="auth-password" type="password" autocomplete="current-password" required /></label>
+      <button class="auth-submit" type="submit" id="auth-submit">登录</button>
+    </form>
+  </div>
+  <div class="layout" id="workspace" hidden>
+    <aside class="rail">
+      <div class="pad"><button class="new" id="new-session" type="button">新建会话</button></div>
+      <div class="sessions" id="sessions"></div>
+    </aside>
+    <main>
+      <div class="top"><h2 id="title"></h2></div>
+      <div class="messages" id="messages">
+        <div class="empty">新建一个会话后，就可以把工作交给助手。</div>
+      </div>
+      <form class="composer" id="composer">
+        <div class="entry">
+          <button class="icon-btn" id="add-file" type="button" aria-label="上传文件">+</button>
+          <input id="upload" type="file" multiple hidden />
+          <textarea id="input" rows="1" placeholder="描述要完成的工作"></textarea>
+          <button class="icon-btn send" id="send" type="submit" aria-label="发送">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M12 19V6"></path>
+              <path d="M6.5 11.5 12 6l5.5 5.5"></path>
+            </svg>
+          </button>
+        </div>
+        <div class="chips">
+          <button class="chip" type="button" data-prompt="请开发一个词频小工具，写成 wordcount.py，并写一份用法说明。它读取文本文件，统计每个词出现的次数，按次数从高到低输出。">开发词频工具</button>
+          <button class="chip" type="button" data-prompt="请修改这个工具：忽略标点，合并大小写，次数相同时按字母序排列。">继续修改工具</button>
+          <button class="chip" type="button" data-prompt="请分析工作区里的材料，整理一份纪要报告，写入纪要报告.md，保留原文中的结论、待办和风险。">整理材料纪要</button>
+        </div>
+      </form>
+    </main>
+    <section class="files">
+      <div class="pad"><strong>工作区文件</strong></div>
+      <div class="file-list" id="files"></div>
+    </section>
+  </div>
+  <div class="menu" id="account-menu" hidden>
+    <button type="button" id="account-name" disabled></button>
+    <button type="button" id="logout">退出</button>
+  </div>
+  <div class="menu" id="menu" hidden>
+    <button type="button" id="menu-rename">重命名会话</button>
+    <button type="button" id="menu-delete">删除会话</button>
+  </div>
+  <script>
+    const state = { sessions: [], current: null, timer: null, eventSource: null, menuId: null, running: false, user: null };
+    const sendIcon = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 19V6"></path><path d="M6.5 11.5 12 6l5.5 5.5"></path></svg>`;
+    const stopIcon = `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"></rect></svg>`;
+
+    const $ = (id) => document.getElementById(id);
+    function esc(value) {
+      return String(value).replace(/[&<>"']/g, (ch) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[ch]));
+    }
+    function inlineMarkdown(text) {
+      return esc(text)
+        .replace(/`([^`]+)`/g, "<code>$1</code>")
+        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    }
+    function renderText(text) {
+      const lines = String(text).split("\n");
+      let html = "";
+      let list = [];
+      const flush = () => {
+        if (!list.length) return;
+        html += `<ul>${list.map((item) => `<li>${inlineMarkdown(item)}</li>`).join("")}</ul>`;
+        list = [];
+      };
+      lines.forEach((line) => {
+        const trimmed = line.trim();
+        if (!trimmed) { flush(); return; }
+        const item = trimmed.match(/^[-*]\s+(.*)/);
+        if (item) { list.push(item[1]); return; }
+        flush();
+        const heading = trimmed.match(/^(#{1,3})\s+(.*)/);
+        if (heading) {
+          html += `<h${heading[1].length + 2}>${inlineMarkdown(heading[2])}</h${heading[1].length + 2}>`;
+          return;
+        }
+        html += `<p>${inlineMarkdown(trimmed)}</p>`;
+      });
+      flush();
+      return html;
+    }
+    function renderMarkdown(source) {
+      const parts = String(source).split("```");
+      return parts.map((part, index) => {
+        if (index % 2 === 0) return renderText(part);
+        const breakAt = part.indexOf("\n");
+        const code = breakAt === -1 ? part : part.slice(breakAt + 1);
+        return `<pre><code>${esc(code.replace(/\n$/, ""))}</code></pre>`;
+      }).join("");
+    }
+    function progressLines(events) {
+      const lines = events.filter((event) =>
+        event.kind === "thought" && event.payload && !String(event.payload).trim().startsWith("{")
+      );
+      if (!lines.length) return [];
+      const runId = lines[lines.length - 1].run_id;
+      return lines.filter((event) => event.run_id === runId).slice(-6);
+    }
+    function thoughtBlock(events, running) {
+      const lines = progressLines(events);
+      if (!lines.length) {
+        return running ? '<div class="think"><span>进展</span><p>正在整理上下文。</p></div>' : "";
+      }
+      return `<div class="think"><span>进展</span>${lines.map((event) => `<p>${esc(event.payload)}</p>`).join("")}</div>`;
+    }
+    function resultLinks(files, uploads) {
+      const uploaded = new Set((uploads || []).map((file) => file.path));
+      const results = (files || []).filter((file) => !uploaded.has(file.path));
+      if (!results.length || !state.current) return "";
+      return `<div class="results"><span>成果</span>${results.map((file) =>
+        `<a href="/api/sessions/${state.current}/files/content?path=${encodeURIComponent(file.path)}">${esc(file.path)}</a>`
+      ).join("")}</div>`;
+    }
+    function renderThread(messages, events, running, files, uploads) {
+      const thinking = thoughtBlock(events, running);
+      const results = resultLinks(files, uploads);
+      if (!messages.length) {
+        return (thinking + results) || '<div class="empty">新建一个会话后，就可以把工作交给助手。</div>';
+      }
+      let lastUser = -1;
+      messages.forEach((message, index) => { if (message.role === "user") lastUser = index; });
+      const body = messages.map((message, index) => {
+        const bubble = message.role === "assistant"
+          ? `<div class="bubble assistant">${renderMarkdown(message.content)}</div>`
+          : `<div class="bubble user">${esc(message.content)}</div>`;
+        return index === lastUser ? bubble + thinking : bubble;
+      }).join("") + (lastUser === -1 ? thinking : "");
+      return body + results;
+    }
+    function hideMenu() {
+      $("menu").hidden = true;
+      state.menuId = null;
+    }
+    function showGate() {
+      stopWatch();
+      state.current = null;
+      state.user = null;
+      $("gate").hidden = false;
+      $("topbar").hidden = true;
+      $("workspace").hidden = true;
+      $("account").hidden = true;
+      $("account-menu").hidden = true;
+    }
+    function showApp(user) {
+      state.user = user;
+      $("gate").hidden = true;
+      $("topbar").hidden = false;
+      $("workspace").hidden = false;
+      $("account").hidden = false;
+      $("account").title = user.username;
+      $("account-name").textContent = user.username;
+      loadSessions().catch(() => { $("sessions").innerHTML = '<div class="empty">无法读取会话。</div>'; });
+    }
+    function errorText(body, fallback) {
+      if (body && typeof body.detail === "string") return body.detail;
+      return fallback;
+    }
+    function setSendMode(running) {
+      const send = $("send");
+      state.running = running;
+      send.classList.toggle("stop", running);
+      send.type = running ? "button" : "submit";
+      send.setAttribute("aria-label", running ? "停止" : "发送");
+      send.innerHTML = running ? stopIcon : sendIcon;
+    }
+
+    async function loadSessions(prefer) {
+      const response = await fetch("/api/sessions");
+      if (response.status === 401) {
+        showGate();
+        return;
+      }
+      const data = await response.json();
+      state.sessions = data.sessions;
+      const box = $("sessions");
+      box.innerHTML = "";
+      if (!data.sessions.length) box.innerHTML = '<div class="empty">还没有会话。</div>';
+      data.sessions.forEach((session) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.id = session.id;
+        button.className = "session" + (session.id === state.current ? " active" : "");
+        button.innerHTML = `${session.status === "running" ? '<i class="dot"></i>' : ""}<b>${esc(session.title)}</b>`;
+        button.onclick = () => openSession(session.id);
+        button.oncontextmenu = (event) => {
+          event.preventDefault();
+          state.menuId = session.id;
+          const menu = $("menu");
+          menu.hidden = false;
+          menu.style.left = `${event.clientX}px`;
+          menu.style.top = `${event.clientY}px`;
+        };
+        box.appendChild(button);
+      });
+      const next = prefer || state.current;
+      if (next && data.sessions.some((session) => session.id === next)) {
+        await openSession(next, { quiet: true });
+      }
+    }
+
+    function stopWatch() {
+      const source = state.eventSource;
+      state.eventSource = null;
+      if (state.timer) clearTimeout(state.timer);
+      state.timer = null;
+      if (source) {
+        source._done = true;
+        source.close();
+      }
+    }
+    function watch(id, after) {
+      if (state.eventSource) state.eventSource.close();
+      const source = new EventSource(`/api/sessions/${id}/stream?after=${after || 0}`);
+      state.eventSource = source;
+      source.onmessage = () => openSession(id, { quiet: true });
+      source.addEventListener("idle", () => {
+        source._done = true;
+        source.close();
+        if (state.eventSource === source) state.eventSource = null;
+        openSession(id, { quiet: true });
+      });
+      source.onerror = () => {
+        if (source._done) return;
+        source.close();
+        if (state.eventSource === source) state.eventSource = null;
+        if (state.current === id) state.timer = setTimeout(() => openSession(id, { quiet: true }), 1000);
+      };
+    }
+
+    async function openSession(id, options) {
+      if (!options || !options.quiet) stopWatch();
+      state.current = id;
+      const response = await fetch(`/api/sessions/${id}`);
+      if (response.status === 401) {
+        showGate();
+        return;
+      }
+      const data = await response.json();
+      $("title").textContent = data.session.title;
+      const running = data.session.status === "running";
+      $("messages").innerHTML = renderThread(data.messages, data.events, running, data.files, data.uploads);
+      $("messages").scrollTop = $("messages").scrollHeight;
+      const files = $("files");
+      const uploads = data.uploads || [];
+      files.innerHTML = uploads.length
+        ? uploads.map((file) => `<div class="file-name">${esc(file.path)}</div>`).join("")
+        : '<div class="empty">还没有上传文件。</div>';
+      setSendMode(running);
+      document.querySelectorAll(".session").forEach((node, index) => {
+        node.classList.toggle("active", state.sessions[index] && state.sessions[index].id === id);
+      });
+      if (running) {
+        if (state.timer) clearTimeout(state.timer);
+        state.timer = setTimeout(() => openSession(id, { quiet: true }), 800);
+      } else {
+        stopWatch();
+      }
+    }
+
+    async function createSession() {
+      const created = await (await fetch("/api/sessions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: "未命名会话" })
+      })).json();
+      await loadSessions(created.id);
+      $("input").focus();
+      return created;
+    }
+
+    $("new-session").onclick = () => createSession();
+    $("add-file").onclick = async () => {
+      if (!state.current) await createSession();
+      $("upload").click();
+    };
+    $("upload").onchange = async () => {
+      if (!state.current || !$("upload").files.length) return;
+      const form = new FormData();
+      for (const file of $("upload").files) form.append("file", file);
+      const response = await fetch(`/api/sessions/${state.current}/files`, { method: "POST", body: form });
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        alert(body.detail || "上传失败");
+      }
+      $("upload").value = "";
+      await openSession(state.current);
+    };
+    $("composer").onsubmit = async (event) => {
+      event.preventDefault();
+      if (state.running) return;
+      if (!state.current) await createSession();
+      const content = $("input").value.trim();
+      if (!content) return;
+      $("send").disabled = true;
+      const response = await fetch(`/api/sessions/${state.current}/messages`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content })
+      });
+      $("send").disabled = false;
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        alert(body.detail || "没有发送成功");
+        return;
+      }
+      $("input").value = "";
+      await loadSessions(state.current);
+    };
+    $("send").onclick = async (event) => {
+      if (!state.running) return;
+      event.preventDefault();
+      if (!state.current) return;
+      await fetch(`/api/sessions/${state.current}/cancel`, { method: "POST" });
+      await openSession(state.current);
+    };
+    $("menu-rename").onclick = () => {
+      const id = state.menuId;
+      const session = state.sessions.find((item) => item.id === id);
+      hideMenu();
+      if (!session) return;
+      const button = document.querySelector(`.session[data-id="${id}"]`);
+      if (!button) return;
+      const input = document.createElement("input");
+      input.className = "rename-input";
+      input.value = session.title;
+      button.innerHTML = "";
+      button.appendChild(input);
+      input.focus();
+      input.select();
+      const finish = async (save) => {
+        input.onblur = null;
+        input.onkeydown = null;
+        const title = input.value.trim();
+        if (save && title && title !== session.title) {
+          await fetch(`/api/sessions/${id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ title: title.slice(0, 80) })
+          });
+        }
+        await loadSessions(state.current);
+      };
+      input.onkeydown = (keyEvent) => {
+        if (keyEvent.key === "Enter") finish(true);
+        if (keyEvent.key === "Escape") finish(false);
+      };
+      input.onblur = () => finish(true);
+    };
+    $("menu-delete").onclick = async () => {
+      const id = state.menuId;
+      hideMenu();
+      if (!id || !confirm("删除这个会话和工作区文件？")) return;
+      await fetch(`/api/sessions/${id}`, { method: "DELETE" });
+      if (state.current === id) {
+        state.current = null;
+        $("title").textContent = "";
+        $("messages").innerHTML = '<div class="empty">会话已删除。</div>';
+        $("files").innerHTML = '<div class="empty">还没有上传文件。</div>';
+      }
+      await loadSessions();
+    };
+    document.addEventListener("mousedown", (event) => {
+      if (!$("menu").hidden && !$("menu").contains(event.target)) hideMenu();
+      if (!$("account-menu").hidden && !$("account-menu").contains(event.target) && event.target !== $("account")) {
+        $("account-menu").hidden = true;
+      }
+    });
+    $("account").onclick = () => {
+      const menu = $("account-menu");
+      const box = $("account").getBoundingClientRect();
+      menu.hidden = !menu.hidden;
+      menu.style.left = `${Math.max(8, box.right - 148)}px`;
+      menu.style.top = `${box.bottom + 8}px`;
+    };
+    function setAuthMode(mode) {
+      const login = mode === "login";
+      $("tab-login").setAttribute("aria-pressed", login ? "true" : "false");
+      $("tab-register").setAttribute("aria-pressed", login ? "false" : "true");
+      $("auth-title").textContent = login ? "登录" : "注册账号";
+      $("auth-submit").textContent = login ? "登录" : "注册并进入";
+      $("auth-password").autocomplete = login ? "current-password" : "new-password";
+      $("auth-form").dataset.mode = mode;
+    }
+    $("tab-login").onclick = () => setAuthMode("login");
+    $("tab-register").onclick = () => setAuthMode("register");
+    $("auth-form").onsubmit = async (event) => {
+      event.preventDefault();
+      const login = $("auth-form").dataset.mode !== "register";
+      const response = await fetch(login ? "/api/auth/login" : "/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: $("auth-username").value.trim(),
+          password: $("auth-password").value
+        })
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        alert(errorText(body, "没有完成，请检查用户名和密码"));
+        return;
+      }
+      $("auth-password").value = "";
+      showApp(body.user);
+    };
+    $("logout").onclick = async () => {
+      $("account-menu").hidden = true;
+      await fetch("/api/auth/logout", { method: "POST" });
+      showGate();
+    };
+    document.querySelectorAll(".chip").forEach((button) => {
+      button.onclick = () => {
+        $("input").value = button.dataset.prompt;
+        $("input").focus();
+      };
+    });
+    $("input").addEventListener("input", () => {
+      $("input").style.height = "auto";
+      $("input").style.height = `${Math.min($("input").scrollHeight, 160)}px`;
+    });
+
+    $("auth-form").dataset.mode = "login";
+    fetch("/api/auth/me").then(async (response) => {
+      if (!response.ok) {
+        showGate();
+        return;
+      }
+      showApp((await response.json()).user);
+    }).catch(() => { $("sessions").innerHTML = '<div class="empty">服务未连接。</div>'; });
+  </script>
+</body>
+</html>

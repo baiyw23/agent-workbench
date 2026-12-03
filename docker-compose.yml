@@ -1,0 +1,19 @@
+services:
+  workbench:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      WORKBENCH_DATA: /data
+      AGENT_MODE: ${AGENT_MODE:-opencode}
+      AGENT_API_KEY: ${AGENT_API_KEY:-}
+      AGENT_BASE_URL: ${AGENT_BASE_URL:-}
+      AGENT_MODEL: ${AGENT_MODEL:-gpt-4o-mini}
+      AGENT_WIRE: ${AGENT_WIRE:-chat}
+      AGENT_TIMEOUT_SEC: ${AGENT_TIMEOUT_SEC:-600}
+      AGENT_BIN: ${AGENT_BIN:-opencode}
+    volumes:
+      - workbench-data:/data
+
+volumes:
+  workbench-data:
