@@ -49,36 +49,6 @@ docker compose up --build
 
 没有凭据时容器也能打开，但真正交给助手的任务会失败，并在对话里说明缺 `AGENT_API_KEY` 或 `AGENT_BASE_URL`。
 
-## 本地运行和演示
-
-本地演示不调用模型，用 `scripts/fake_agent.py` 走同一套接口，方便在拿到凭据之前验证工作台。
-
-```bash
-pip install -r requirements.txt
-set AGENT_MODE=script
-python -m uvicorn server.app:app --host 127.0.0.1 --port 8080
-```
-
-PowerShell 里把 `set` 换成 `$env:AGENT_MODE="script"`。
-
-另一条命令可以自动跑完题目里的两段场景，并写下结果：
-
-```bash
-python scripts/demo.py
-```
-
-它会：
-
-1. 新建代码会话，让助手写 `wordcount.py`，再用一段文本跑出来。
-2. 在同一会话里提出修改意见，再次运行，确认大小写已经合并。
-3. 另开一个会话，上传 `demo/materials` 里的会议记录和需求摘录，生成 `纪要报告.md`。
-4. 把输出留在 `demo/evidence/`。
-
-测试：
-
-```bash
-python -m pytest
-```
 
 ## 页面上怎么用
 
@@ -115,13 +85,4 @@ Docker 构建完成，服务监听 8080。
 
 同一次真实运行的结构化记录在 `demo/evidence/live-scenario.json`。
 
-## 已知限制
 
-- 有注册和登录，按账号分开会话。没有配额，也没有找回密码。
-- 一次会话不能并行执行两个任务。
-- Agent 被允许读写当前工作区并在其中执行命令，不允许改工作区外面的文件。它仍可能访问模型接口允许的网络。
-- 工作区是否真能改对，取决于考试接口是否支持工具调用，以及 `AGENT_WIRE` 是否选对。选错协议时，CLI 会启动失败，原因会出现在对话里。
-- 不同版本的 OpenCode 对权限参数和配置字段的名字不完全一致。遇到未知参数时，修改 `AGENT_APPROVE_FLAG`，不要把密钥写进命令历史以外的仓库文件。
-- 考试网关有时会中断 OpenCode 的长连接，任务会停在进展里。这时把 `AGENT_MODE` 改成 `model` 再启动。`demo/evidence/live-scenario.json` 是这条路径跑通的记录：同一会话里先写词频工具再按意见修改，另一个会话根据上传材料写成纪要，并保留了原文「接口下周冻结」。
-- `script` 模式只用于自动化测试，不调用模型。
-- 单个上传文件不超过 20MB。服务重启会中断正在执行的任务。
